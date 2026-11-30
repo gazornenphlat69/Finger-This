@@ -573,7 +573,7 @@ function buildModel(){
     if(!pick)pick={list:[]};
     positions=toPositions(pick.list);
   }
-  positions.forEach(p=>{p.all=p.notes;p.notes=p.notes.filter(x=>playPcs.has(mod(x.m,12)));});
+  positions.forEach(p=>{p.notes=p.notes.filter(x=>playPcs.has(mod(x.m,12)));});
   // sequence
   const seq=[];const push=(p,dir)=>{const ns=positions[p].notes.slice();if(dir<0)ns.reverse();ns.forEach(x=>seq.push({p,dir,n:x}));};
   if(S.route==='full'){
@@ -589,7 +589,7 @@ function buildModel(){
   // drop repeated notes at joins (including the loop back to the start)
   const out=[];for(const x of seq){const pv=out[out.length-1];if(pv&&pv.n.s===x.n.s&&pv.n.f===x.n.f)continue;out.push(x);}
   while(out.length>1&&out[out.length-1].n.s===out[0].n.s&&out[out.length-1].n.f===out[0].n.f)out.pop();
-  M={inst,tun,sc,pcs,nm,deg,str,n,maxF,positions,seq:out,low,fifth:tun.fifth,ctPcs,chordName,use3,RS};
+  M={inst,tun,sc,pcs,nm,deg,str,n,maxF,positions,seq:out,fifth:tun.fifth,ctPcs,chordName,use3,RS};
 }
 
 /* ---------- fretboard drawing ---------- */
@@ -678,7 +678,7 @@ function schedule(){
   while(E.next<c.currentTime+.12){
     const t=E.next, acc=S.accent&&E.beat===0;
     if(S.click||!E.withScale)click(t,acc);
-    if(!E.withScale&&S.sub>1)for(let k=1;k<S.sub;k++)click(t+k*spb()/S.sub,false,true);
+    if((S.click||!E.withScale)&&S.sub>1)for(let k=1;k<S.sub;k++)click(t+k*spb()/S.sub,false,true);
     if(E.withScale){
       if(E.countLeft>0){E.countLeft--;if(!S.click)click(t,acc);}
       else{const st=M.seq[E.step];if(st&&S.noteSound)pluck(st.n.m,t,Math.min(1.4,Math.max(.35,spb()*1.6)));
@@ -864,7 +864,7 @@ let taps=[];on('tap','click',()=>{const n=performance.now();taps=taps.filter(t=>
 on('goTuner','click',()=>T.on?tunerStop():tunerStart());
 on('a4m','click',()=>{S.a4=Math.max(415,S.a4-1);save();$('a4v').textContent=`A4 = ${S.a4} Hz`;});
 on('a4p','click',()=>{S.a4=Math.min(466,S.a4+1);save();$('a4v').textContent=`A4 = ${S.a4} Hz`;});
-function showTab(v){S.tab=v;save();$('about').hidden=true;if(v==='progress'){renderProgress();renderTakes();}['scales','tuner','metro','progress','tunings'].forEach(k=>{$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v);});
+function showTab(v){S.tab=v;save();$('about').hidden=true;if(v==='progress'){syncProgressSelects();renderProgress();renderTakes();}['scales','tuner','metro','progress','tunings'].forEach(k=>{$('v-'+k).hidden=k!==v;$('t-'+k).setAttribute('aria-selected',k===v);});
   if(v!=='tuner'&&T.on)tunerStop();$('more').open=false;}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.v));
 document.addEventListener('keydown',e=>{
@@ -934,6 +934,7 @@ function playBlob(b){if(player){player.pause();URL.revokeObjectURL(player.src);}
 let takeUrls=[];
 async function renderTakes(){
   const list=await takesAll(),box=$('takes');takeUrls.forEach(u=>URL.revokeObjectURL(u));takeUrls=[];
+  R.last=list[0]||null;$('playTake').hidden=!list.length;
   if(!list.length){box.innerHTML='<p class="empty">Tap Rec on the Scales screen to record yourself with the click. Takes stay on this device.</p>';return;}
   box.innerHTML='';
   list.forEach(t=>{const url=URL.createObjectURL(t.blob);takeUrls.push(url);const ext=t.blob.type.includes('mp4')?'m4a':t.blob.type.includes('ogg')?'ogg':'webm';
@@ -963,6 +964,7 @@ function promptLog(bpm){
   toast(`Clean lap at <b>${bpm} BPM</b>?${prev?` Best in ${k}: ${prev.bpm}.`:''}`,
     [['Log it',()=>{const nb=!prev||bpm>prev.bpm;logRun(bpm);toast(nb?`New best in ${k}: <b>${bpm} BPM</b>.`:`Logged ${bpm} BPM in ${k}.`,[],4000);},'go'],['Not yet',null]],0);
 }
+function syncProgressSelects(){$('pInstr').value=S.instr;$('pScale').value=S.scale;}
 function renderProgress(){
   const instr=$('pInstr').value||S.instr,scale=$('pScale').value||S.scale,notes=$('pNotes').value||'scale';
   const rows=KEYS.map(([n,pc])=>({n,b:best(instr,scale,notes,pc)}));

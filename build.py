@@ -3,6 +3,8 @@ from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(ROOT, "dist", "finger-this")
+APK = os.path.join(ROOT, "dist", "FingerThis.apk")
+kept_apk = open(APK, "rb").read() if os.path.exists(APK) else None  # from build_apk.py; keep across rebuilds
 shutil.rmtree(os.path.join(ROOT, "dist"), ignore_errors=True)
 os.makedirs(os.path.join(DIST, "icons"))
 body = open(os.path.join(ROOT, "src", "app.html"), encoding="utf-8").read()
@@ -65,6 +67,7 @@ open(os.path.join(DIST, "sw.js"), "w").write(sw)
 head = """<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15110e">
 <meta name="mobile-web-app-capable" content="yes">
@@ -89,4 +92,7 @@ with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED) as zf:
         for f in files:
             p = os.path.join(base, f)
             zf.write(p, os.path.join("finger-this", os.path.relpath(p, DIST)))
+if kept_apk is not None:
+    open(APK, "wb").write(kept_apk)
+    print("kept previous dist/FingerThis.apk (built from the old source; run build_apk.py to rebuild it)")
 print("built", z)
