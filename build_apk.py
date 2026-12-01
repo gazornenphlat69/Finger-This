@@ -64,7 +64,7 @@ apk = os.path.join(ROOT, "dist", "FingerThis.apk")
 import tempfile
 fd, pwfile = tempfile.mkstemp(prefix="ks-pass-")  # password goes via a private file, not argv
 try:
-    os.write(fd, PW.encode("utf-8")); os.close(fd)
+    os.write(fd, (PW + "\n").encode("utf-8")); os.close(fd)  # apksigner reads the password as a line
     run("apksigner", "sign", "--ks", KS, "--ks-pass", f"file:{pwfile}", "--key-pass", f"file:{pwfile}",
         "--ks-key-alias", "fingerthis", "--out", apk, aligned)
 finally:
