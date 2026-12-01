@@ -61,13 +61,11 @@ if not PW:
                      "signing/password.txt (one line, in the gitignored signing/ "
                      "folder next to finger-this.jks).")
 apk = os.path.join(ROOT, "dist", "FingerThis.apk")
-import tempfile
-fd, pwfile = tempfile.mkstemp(prefix="ks-pass-")  # password goes via a private file, not argv
-try:
-    os.write(fd, (PW + "\n").encode("utf-8")); os.close(fd)  # apksigner reads the password as a line
-    run("apksigner", "sign", "--ks", KS, "--ks-pass", f"file:{pwfile}", "--key-pass", f"file:{pwfile}",
-        "--ks-key-alias", "fingerthis", "--out", apk, aligned)
-finally:
-    os.remove(pwfile)
+# apksigner reads the password from an environment variable, so it never appears in argv
+env = dict(os.environ, FT_KS_PASS=PW)
+r = subprocess.run(["apksigner", "sign", "--ks", KS, "--ks-pass", "env:FT_KS_PASS", "--key-pass", "env:FT_KS_PASS",
+    "--ks-key-alias", "fingerthis", "--out", apk, aligned], capture_output=True, text=True, env=env)
+if r.returncode:
+    raise SystemExit(f"FAILED: apksigner sign\n{r.stdout}\n{r.stderr}")
 print(run("apksigner", "verify", "--verbose", apk).splitlines()[:4])
 print("built", apk, os.path.getsize(apk), "bytes")
