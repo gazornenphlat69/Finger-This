@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+      - name: Install Chromium for Playwright
+        run: python -m playwright install --with-deps chromium
+      - name: Build the web app
+        run: python build.py
+      - name: Verify the position engine
+        run: |
+          python tests/verify_positions.py | tee verify.log
+          grep -q "bad 0" verify.log
+          grep -q "ERRS 0" verify.log
+      - name: Check the page script parses
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          html = pathlib.Path("dist/finger-this/index.html").read_text(encoding="utf-8")
+          js = max(re.findall(r"<script>(.*?)</script>", html, re.S), key=len)
+          pathlib.Path("app.js").write_text(js, encoding="utf-8")
+          PY
+          node --check app.js
